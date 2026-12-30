@@ -148,6 +148,12 @@ Use the tray menu to change preferences without editing source code or rebuildin
 | Sound duration | 0.01 s, 0.1 s, 1 s | 1 s |
 | Language | Follow system, English, Simplified Chinese, French, Russian, Spanish, Arabic | Follow system |
 
+### Startup and process count
+
+**Launch at Startup** controls one per-user Windows Run entry. Opening another copy leaves that entry unchanged. If it points elsewhere, choose **Use this copy at startup** to replace it. Uncheck **Launch at Startup** to remove the entry even if it points to an older copy. Exit the old tray app before switching. The local playback log records the launch command.
+
+The folder build keeps one process open between bursts. Keep the EXE and its `_internal` folder together. The standalone EXE also runs a PyInstaller launcher while the tray is open. Both builds briefly start an audio worker for each burst to refresh devices and isolate driver hangs. Samples are generated in blocks of up to 4096 stereo frames without NumPy or OpenBLAS.
+
 ### Keep-alive output
 
 Choose **Keep-alive output** in the tray menu to follow the system default or pin a stereo WASAPI device. The `output_name` preference stores its full name. An empty string follows Windows. Pinning a speaker leaves other apps and the Windows default unchanged.
@@ -265,10 +271,13 @@ To create your own executable:
 .\.venv\Scripts\python.exe -m pip install pyinstaller
 
 # Build the executable
-.\.venv\Scripts\python.exe -m PyInstaller --onefile --windowed --manifest=SoundKeeper.manifest --icon=icon.ico --name SoundKeeper soundkeeper.py
+.\.venv\Scripts\python.exe -m PyInstaller --onefile --exclude-module numpy --windowed --manifest=SoundKeeper.manifest --icon=icon.ico --name SoundKeeper soundkeeper.py
 
 # Alternatively, use the checked-in portable build specification
 .\.venv\Scripts\python.exe -m PyInstaller SoundKeeper.spec
+
+# Folder build
+.\.venv\Scripts\python.exe -m PyInstaller SoundKeeper.spec -- --onedir
 
 # Find your .exe in the dist/ folder
 ```
@@ -342,7 +351,7 @@ changes do not require rebuilding the executable.
 
 - **OS:** Windows 10/11 (64-bit)
 - **RAM:** Depends on the Python, dependency, and audio-driver versions
-- **Download:** The locally verified portable executable is approximately 28.18 MiB; other builds may differ. One-file builds also need temporary disk space to extract their runtime.
+- **Download:** One-file builds also need temporary disk space to extract their runtime.
 - **Audio:** Any audio output device
 
 ## 🤝 Contributing

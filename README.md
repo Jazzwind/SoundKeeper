@@ -155,6 +155,12 @@ Use the tray menu to change preferences without editing source code or rebuildin
 | Sound duration | 0.01 s, 0.1 s, 1 s | 1 s |
 | Language | Follow system, English, Simplified Chinese, French, Russian, Spanish, Arabic | Follow system |
 
+### Startup and process count
+
+**Launch at Startup** controls one per-user Windows Run entry. Opening another copy leaves that entry unchanged. If it points elsewhere, choose **Use this copy at startup** to replace it. Uncheck **Launch at Startup** to remove the entry even if it points to an older copy. Exit the old tray app before switching. The local playback log records the launch command.
+
+The folder build keeps one process open between bursts. Keep the EXE and its `_internal` folder together. The standalone EXE also runs a PyInstaller launcher while the tray is open. Both builds briefly start an audio worker for each burst to refresh devices and isolate driver hangs. Samples are generated in blocks of up to 4096 stereo frames without NumPy or OpenBLAS.
+
 ### Keep-alive output
 
 Choose **Keep-alive output** in the tray menu to follow the system default or pin a stereo WASAPI device. The `output_name` preference stores its full name. An empty string follows Windows. Pinning a speaker leaves other apps and the Windows default unchanged.
@@ -272,10 +278,13 @@ To create your own executable:
 .\.venv\Scripts\python.exe -m pip install pyinstaller
 
 # Build the executable
-.\.venv\Scripts\python.exe -m PyInstaller --onefile --windowed --manifest=SoundKeeper.manifest --icon=icon.ico --name SoundKeeper soundkeeper.py
+.\.venv\Scripts\python.exe -m PyInstaller --onefile --exclude-module numpy --windowed --manifest=SoundKeeper.manifest --icon=icon.ico --name SoundKeeper soundkeeper.py
 
 # Alternatively, use the checked-in portable build specification
 .\.venv\Scripts\python.exe -m PyInstaller SoundKeeper.spec
+
+# Folder build
+.\.venv\Scripts\python.exe -m PyInstaller SoundKeeper.spec -- --onedir
 
 # Find your .exe in the dist/ folder
 ```
@@ -349,7 +358,7 @@ changes do not require rebuilding the executable.
 
 - **OS:** Windows 10/11 (64-bit)
 - **RAM:** Depends on the Python, dependency, and audio-driver versions
-- **Download:** The locally verified portable executable is approximately 28.18 MiB; other builds may differ. One-file builds also need temporary disk space to extract their runtime.
+- **Download:** One-file builds also need temporary disk space to extract their runtime.
 - **Audio:** Any audio output device
 
 ## 🤝 Contributing
@@ -484,6 +493,12 @@ python -m venv .venv
 
 ## 配置
 
+### 开机启动与进程数量
+
+「开机启动」控制当前用户的一条 Windows Run 注册表记录。手动运行另一份程序不会改写该记录。若启动项指向其他路径，选「改用当前版本开机启动」即可替换。取消勾选「开机启动」可移除该记录，即使它仍指向旧版。切换版本前请先退出原托盘程序。播放日志会记录启动命令。
+
+目录版空闲时只有一个进程，请将 EXE 与 `_internal` 文件夹放在一起。单文件版还会保留一个 PyInstaller 启动进程。两个版本都会在播放时短暂启动工作进程，以刷新设备并隔离驱动卡顿。程序每次最多生成 4096 帧立体声样本，无需 NumPy 或 OpenBLAS。
+
 ### 保活输出
 
 右键托盘图标，打开“保活输出”，选择“跟随系统默认输出”或指定一个 WASAPI 立体声设备。固定音箱后，即使 Windows 默认输出切到电视，保活信号也只发往该音箱。配置项 `output_name` 保存完整设备名，空字符串表示跟随系统。
@@ -588,15 +603,18 @@ JSON 不支持注释，不要添加 `#` 或 `//`。配置使用原子替换保�
 ```powershell
 .\.venv\Scripts\python.exe -m pip install pyinstaller
 .\.venv\Scripts\python.exe -m PyInstaller SoundKeeper.spec
+
+# 目录版
+.\.venv\Scripts\python.exe -m PyInstaller SoundKeeper.spec -- --onedir
 ```
 
 生成文件为 `dist\SoundKeeper.exe`。构建前退出正在使用该文件的程序。也可以不用 spec，执行等效的单文件打包：
 
 ```powershell
-.\.venv\Scripts\python.exe -m PyInstaller --onefile --windowed --manifest=SoundKeeper.manifest --icon=icon.ico --name SoundKeeper soundkeeper.py
+.\.venv\Scripts\python.exe -m PyInstaller --onefile --exclude-module numpy --windowed --manifest=SoundKeeper.manifest --icon=icon.ico --name SoundKeeper soundkeeper.py
 ```
 
-本地已验证的构建约 28.18 MiB，不同 Python 和依赖版本的产物可能不同。单文件程序运行时还需要临时磁盘空间解压运行库；其运行内存并不等于下载大小。开机启动由 Windows Run 注册表项管理，不写入 JSON。
+单文件程序运行时还需要临时磁盘空间解压运行库；其运行内存并不等于下载大小。开机启动由 Windows Run 注册表项管理，不写入 JSON。
 
 ## 故障排查
 
@@ -646,6 +664,6 @@ GitHub 首页默认展开英文。点击顶部“简体中文”在当前页面�
 
 欢迎在 [本 Fork](https://github.com/Jazzwind/SoundKeeper) 反馈问题，或参与 [上游项目](https://github.com/Deimz/SoundKeeper) 的讨论与贡献。
 
-项目采用 [MIT 许可](LICENSE)。原始项目来自 Deimz，原图标由上游注明使用 Gemini 生成；托盘使用 [pystray](https://github.com/moses-palmer/pystray)，音频输出使用 [sounddevice](https://python-sounddevice.readthedocs.io/)，图像和数组分别使用 Pillow 与 NumPy。
+项目采用 [MIT 许可](LICENSE)。原始项目来自 Deimz，原图标由上游注明使用 Gemini 生成；托盘使用 [pystray](https://github.com/moses-palmer/pystray)，音频输出使用 [sounddevice](https://python-sounddevice.readthedocs.io/)，图标使用 Pillow，音频采样使用 Python 标准库。
 
 </details>
