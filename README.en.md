@@ -7,7 +7,11 @@ Keep audio devices awake with quiet, periodic noise and a Windows system tray me
 This version extends [Deimz/SoundKeeper](https://github.com/Deimz/SoundKeeper), the
 original project by Deimz, with saved preferences, six interface languages, and
 automatic sample-rate selection. Thank you to the upstream author and contributors.
-The changes are proposed in [upstream PR #1](https://github.com/Deimz/SoundKeeper/pull/1).
+The upstream author merged those earlier changes in [PR #1](https://github.com/Deimz/SoundKeeper/pull/1).
+
+**New in this fork** — Pin a Bluetooth speaker under **Keep-alive output** while
+Windows plays other audio through a TV or monitor. Check playback results in
+`%APPDATA%\SoundKeeper\playback.log`.
 
 [Fork releases](https://github.com/Jazzwind/SoundKeeper/releases) ·
 [Upstream project](https://github.com/Deimz/SoundKeeper) ·
@@ -19,7 +23,7 @@ The changes are proposed in [upstream PR #1](https://github.com/Deimz/SoundKeepe
 
 Some soundbars, speakers, and headphones enter standby after a period without
 audio. SoundKeeper periodically plays very low-amplitude white noise through the
-default output device. Effectiveness and audibility depend on the device, volume,
+selected output device. Effectiveness and audibility depend on the device, volume,
 and timing; there is no universal standby timeout or guaranteed keep-alive setting.
 
 ## Compared with upstream
@@ -30,6 +34,7 @@ will lack these improvements.
 
 | Area | Upstream baseline | This fork |
 | --- | --- | --- |
+| Keep-alive output | Default device | Follow the system or pin a stereo WASAPI device by name |
 | Interface languages | No language selector or system-language matching | Follow Windows UI preferences or choose English, Simplified Chinese, French, Russian, Spanish, or Arabic |
 | Timing controls | Edit constants in Python source | Five wait presets, three sound-duration presets, timing reset, and custom JSON values |
 | Persistent preferences | No separate preference file | Save and restore preferences in the current user's `config.json` |
@@ -143,6 +148,14 @@ Use the tray menu to change preferences without editing source code or rebuildin
 | Sound duration | 0.01 s, 0.1 s, 1 s | 1 s |
 | Language | Follow system, English, Simplified Chinese, French, Russian, Spanish, Arabic | Follow system |
 
+### Keep-alive output
+
+Choose **Keep-alive output** in the tray menu to follow the system default or pin a stereo WASAPI device. The `output_name` preference stores its full name. An empty string follows Windows. Pinning a speaker leaves other apps and the Windows default unchanged.
+
+Each playback runs in a fresh process to discover current endpoints. If the pinned name is missing or ambiguous, the tray turns orange and retries after five seconds. Playback resumes once a unique match returns. Bluetooth pairing and reconnection remain under Windows control.
+
+Local playback details and errors go to `%APPDATA%\SoundKeeper\playback.log` with one rotating 256 KiB backup.
+
 ### Source defaults
 
 Advanced users can customize the default configuration in the clearly marked
@@ -234,12 +247,10 @@ and Windows startup registration. Each launch starts with keep-alive enabled.
 With `sample_rate: "auto"`, validate the current output device's
 default rate for stereo `float32` audio, then try 44100 and 48000 Hz if necessary,
 skipping duplicate candidates. The selected rate is used both to generate the
-samples and to play them. It is cached until the reported device changes or playback
-fails. Only the requested `"auto"` or fixed rate is saved, not the detected rate.
+samples and to play them. The format is checked on each playback. Only the requested `"auto"` or fixed rate is saved, not the detected rate.
 A fixed rate is checked and used as specified; if unsupported, the app reports an
 audio error rather than silently selecting another rate. Detection does not change Windows audio
-settings or verify a device's standby behavior. Some drivers require an application
-restart after devices are connected or disconnected to refresh their device list.
+settings or verify a device's standby behavior.
 
 Noise amplitude defaults to `0.0001`. There is no manual
 input window or additional GUI dependency. Autostart remains managed by the Windows
